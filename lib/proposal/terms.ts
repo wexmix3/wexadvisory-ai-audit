@@ -10,7 +10,7 @@ import type { ProposalContent } from '@/types/audit';
 // which are custom builds, so they quote only the custom terms. The site
 // (wex-advisory src/lib/solutions.ts) states the same terms; keep them in step.
 export const BUILD_RATE_USD = 200; // internal only; also drives the audit's build-cost math (synthesize.ts)
-export const EXTRA_HOUR_RATE_USD = 150; // change hours beyond the monthly allowance
+export const EXTRA_HOUR_RATE_USD = 200; // change hours beyond the monthly allowance
 export const TRAINING_RATE_USD = 200;
 export const SETUP_FEE_USD = 1500; // products only
 export const MONTHLY_FEE_USD = 500; // products only

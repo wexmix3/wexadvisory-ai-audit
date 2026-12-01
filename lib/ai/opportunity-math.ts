@@ -30,6 +30,8 @@ export const HOURS_CONSISTENCY_FACTOR = 3;
 export interface OpportunityMathOptions {
   /** BUILD_RATE_USD from lib/proposal/terms.ts. Passed in so this file has no runtime imports. */
   buildRateUsd: number;
+  /** CUSTOM_BUILD_FROM_USD from lib/proposal/terms.ts: no build is priced below it (2026-11-29). */
+  buildFloorUsd?: number;
   /** SnapshotIntake.hoursPerWeek, already validated (0 < h <= 168) or undefined. */
   intakeHoursPerWeek?: number;
 }
@@ -145,8 +147,11 @@ function verifyOne(opp: OpportunityItem, opts: OpportunityMathOptions, applyInta
     const [lo, hi] = lowH <= highH ? [lowH, highH] : [highH, lowH];
     out.buildHoursLow = lo;
     out.buildHoursHigh = hi;
-    out.implementationCostLow = Math.round(lo * opts.buildRateUsd);
-    out.implementationCostHigh = Math.round(hi * opts.buildRateUsd);
+    // The audit's investment figure must match what the proposal and the site
+    // quote, so it never undercuts the custom-build floor.
+    const floor = opts.buildFloorUsd ?? 0;
+    out.implementationCostLow = Math.max(floor, Math.round(lo * opts.buildRateUsd));
+    out.implementationCostHigh = Math.max(floor, Math.round(hi * opts.buildRateUsd));
     const monthlyConservative = out.annualSavingsConservative / 12;
     if (monthlyConservative > 0) {
       out.roiMonths = Math.max(1, Math.ceil(out.implementationCostHigh / monthlyConservative));

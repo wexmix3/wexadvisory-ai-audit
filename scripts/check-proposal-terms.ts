@@ -95,8 +95,9 @@ await check('setup fee: $1,500 setup passes, $1,000 setup fails', () => {
     assert.equal(fails({ engagementScope: line }), false, line);
 });
 
-await check('hourly: $150/hr and $200/hr pass, $175/hr fails', () => {
-  assert.equal(fails({ engagementScope: '- Extra change hours at $150/hr' }), false);
+await check('hourly: $200/hr passes, $150/hr and $175/hr fail', () => {
+  assert.equal(fails({ engagementScope: '- Extra change hours at $200/hr' }), false);
+  assert.equal(fails({ engagementScope: '- Extra change hours at $150/hr' }), true);
   assert.equal(fails({ engagementScope: '- Training at $200 per hour' }), false);
   assert.equal(fails({ engagementScope: '- Extra change hours at $175/hr' }), true);
 });

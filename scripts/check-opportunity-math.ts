@@ -335,6 +335,14 @@ check('cost = build hours x rate, roiMonths on conservative, quickWin rule', () 
   assert.equal(tiny.opportunities[0].roiMonths, 1); // floor of 1 month
 });
 
+check('cost: never below the custom-build floor when one is given (2026-11-29)', () => {
+  const floored = verifyOpportunityMath(report([opp({ buildHoursLow: 8, buildHoursHigh: 20 })]), { buildRateUsd: RATE, buildFloorUsd: 3000 });
+  assert.equal(floored.opportunities[0].implementationCostLow, 3000);
+  assert.equal(floored.opportunities[0].implementationCostHigh, 20 * RATE);
+  const bothLow = verifyOpportunityMath(report([opp({ buildHoursLow: 2, buildHoursHigh: 4 })]), { buildRateUsd: RATE, buildFloorUsd: 3000 });
+  assert.equal(bothLow.opportunities[0].implementationCostHigh, 3000);
+});
+
 check('roadmap: item cost = buildHours x rate, phase total = sum; empty phases keep model total', () => {
   const r = verifyOpportunityMath(
     report([opp()], {

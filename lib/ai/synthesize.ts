@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AuditReportData, BusinessClassification, SnapshotIntake } from '@/types/audit';
-import { BUILD_RATE_USD } from '@/lib/proposal/terms';
+import { BUILD_RATE_USD, CUSTOM_BUILD_FROM_USD } from '@/lib/proposal/terms';
 import {
   QUICK_WIN_MAX_COST_USD,
   dropUnworthyOpportunities,
@@ -144,7 +144,7 @@ Output ONLY valid JSON matching this exact schema. No markdown fences, no preamb
 // Arithmetic lives in ./opportunity-math so Claude's errors don't propagate and
 // the math can be checked without the API client (scripts/check-opportunity-math.ts).
 function verifyOpportunityMath(data: AuditReportData, intakeHoursPerWeek?: number): AuditReportData {
-  return verifyMath(data, { buildRateUsd: BUILD_RATE_USD, intakeHoursPerWeek });
+  return verifyMath(data, { buildRateUsd: BUILD_RATE_USD, buildFloorUsd: CUSTOM_BUILD_FROM_USD, intakeHoursPerWeek });
 }
 
 // ── Quality gate ──────────────────────────────────────────────────────────────
