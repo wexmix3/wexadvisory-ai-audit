@@ -359,7 +359,12 @@ function OpportunityCard({ opp, idx }: { opp: AuditReportData['opportunities'][n
           </View>
           <View style={s.implPill}>
             <Text style={s.implLbl}>INVESTMENT</Text>
-            <Text style={s.implVal}>{usd(opp.implementationCostLow)}-{usd(opp.implementationCostHigh)}</Text>
+            {/* Small builds sit on the $3,000 floor at both ends: print one figure, not "$3,000-$3,000". */}
+            <Text style={s.implVal}>
+              {opp.implementationCostLow === opp.implementationCostHigh
+                ? usd(opp.implementationCostLow)
+                : `${usd(opp.implementationCostLow)}-${usd(opp.implementationCostHigh)}`}
+            </Text>
             {typeof opp.buildHoursLow === 'number' && typeof opp.buildHoursHigh === 'number' && (
               <Text style={s.implLbl}>{snapshotFixedPrice(opp.buildHoursLow, opp.buildHoursHigh)}</Text>
             )}
