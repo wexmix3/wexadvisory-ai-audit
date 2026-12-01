@@ -9,15 +9,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   BUILD_RATE_USD,
-  EXTRA_HOUR_RATE_USD,
-  MIN_TERM_MONTHS,
-  MONTHLY_FEE_USD,
-  MONTHLY_INCLUDED_HOURS,
-  MONTHLY_PLAN_TERMS,
-  SETUP_FEE_USD,
+  CUSTOM_BUILD_FROM_USD,
+  CUSTOM_BUILD_TERMS,
   TEAM_HANDOFF,
   TRAINING_RATE_USD,
-  TRIAL_DAYS,
   fixedPriceRange,
   fmtUsd,
   proposalTermsProblems,
@@ -56,11 +51,11 @@ function proposal(over: Partial<ProposalContent> = {}): ProposalContent {
     totalOpportunities: 4,
     costOfDoingNothing: { hoursPerMonth: 65, annualLaborCost: 46800, savingsBest: 40000, savingsConservative: 20000 },
     engagementScope: '- Build the nightly eligibility check in Make.com\n- Daily exceptions list to the front desk',
-    engagementTimeline: 'Phase 1 (Weeks 1-4): eligibility check live. After launch: the monthly plan.',
-    ongoingSupportDescription: 'The monthly plan covers keeping the payer connections working and small changes as your schedule rules shift.',
-    nextStep: 'Book a 30-minute call to start the free trial.',
+    engagementTimeline: 'Phase 1 (Weeks 1-4): eligibility check live. After launch: upkeep.',
+    ongoingSupportDescription: 'Upkeep covers keeping the payer connections working and small changes as your schedule rules shift.',
+    nextStep: 'Book a 30-minute call to get the fixed quote.',
     emailSubject: 'Acme Dental: $29K-$59K in front-desk time',
-    emailBody: 'Hi Dana,\n\nWe found $29K-$59K a year.\n\nYou can try it free for 30 days on your real data.\n\nMax Wexley, Wex Advisory',
+    emailBody: 'Hi Dana,\n\nWe found $29K-$59K a year.\n\nThe build gets one fixed price before any work starts.\n\nMax Wexley, Wex Advisory',
     ...over,
   };
 }
@@ -76,12 +71,12 @@ await check('clean proposal passes (and assertProposalTerms does not throw)', ()
   assertProposalTerms(proposal());
 });
 
-await check('monthly fee: $300/month passes, $350/month fails', () => {
-  assert.equal(fails({ ongoingSupportDescription: 'The monthly plan is $300/month and covers upkeep.' }), false);
-  assert.equal(fails({ engagementTimeline: 'After launch: $300 a month.' }), false);
+await check('monthly fee: $500/month passes, $350/month fails', () => {
+  assert.equal(fails({ ongoingSupportDescription: 'The monthly plan is $500/month and covers upkeep.' }), false);
+  assert.equal(fails({ engagementTimeline: 'After launch: $500 a month.' }), false);
   assert.equal(fails({ ongoingSupportDescription: 'The monthly plan is $350/month and covers upkeep.' }), true);
   assert.equal(fails({ emailBody: 'After launch the monthly plan is $350 per month.' }), true);
-  assert.equal(fails({ nextStep: 'Keep it at the founding price of $500 monthly.' }), true);
+  assert.equal(fails({ nextStep: 'Keep it at the founding price of $300 monthly.' }), true);
   // By design a figure with no plan word is not ours: tool prices sit beside "trial", "Wex", "after launch".
   for (const line of [
     '- Wex configures Zapier ($20/month) and Make.com',
@@ -91,9 +86,9 @@ await check('monthly fee: $300/month passes, $350/month fails', () => {
   ]) assert.equal(fails({ engagementScope: line }), false, line);
 });
 
-await check('setup fee: $1,000 setup passes, $1,500 setup fails', () => {
-  assert.equal(fails({ engagementTimeline: 'If you keep it: $1,000 setup, half at signing.' }), false);
-  assert.equal(fails({ engagementTimeline: 'If you keep it: $1,500 setup, half at signing.' }), true);
+await check('setup fee: $1,500 setup passes, $1,000 setup fails', () => {
+  assert.equal(fails({ engagementTimeline: 'If you keep it: $1,500 setup, half at signing.' }), false);
+  assert.equal(fails({ engagementTimeline: 'If you keep it: $1,000 setup, half at signing.' }), true);
   assert.equal(fails({ emailBody: 'The setup fee is $2,000, half at signing.' }), true);
   // Tool and client setup prices are not ours.
   for (const line of ['- Twilio: $0 setup, $1/month per number', 'Your current setup costs $2,000.', '- HubSpot onboarding setup: $3,000 one-time (their price)'])
@@ -149,8 +144,32 @@ await check('tool prices and savings inside our fields pass', () => {
   assert.equal(fails({ engagementScope: '- Frees 10 hrs a week of a $45 an hour clerk' }), false);
   // A tool word does not excuse a wrong number for our own plan.
   assert.equal(fails({ ongoingSupportDescription: 'Our plan costs $350/month for the tools.' }), true);
-  assert.equal(fails({ ongoingSupportDescription: 'After launch the monthly plan is $500/month.' }), true);
-  assert.equal(fails({ nextStep: 'Setup is $1,500 if you keep it.' }), true);
+  assert.equal(fails({ ongoingSupportDescription: 'After launch the monthly plan is $300/month.' }), true);
+  assert.equal(fails({ nextStep: 'Setup is $1,000 if you keep it.' }), true);
+});
+
+await check('free trial: offering one fails, tool trials and "no free trial" pass', () => {
+  assert.equal(fails({ nextStep: 'Book a 30-minute call to start the free trial.' }), true);
+  assert.equal(fails({ emailBody: 'You can try it free for 30 days on your real data.' }), true);
+  assert.equal(fails({ emailBody: 'It starts with a free 30-day trial.' }), true);
+  assert.equal(fails({ emailBody: 'Start with a free trial on your real data.' }), true);
+  assert.equal(fails({ emailBody: 'A 30-day free trial is included.' }), true);
+  assert.equal(fails({ engagementScope: '- Zapier has a free trial, then $20/month' }), false);
+  assert.equal(fails({ engagementScope: '- Make.com has a free 14-day trial.' }), false);
+  assert.equal(fails({ emailBody: 'There is no free trial; the price is fixed before work starts.' }), false);
+});
+
+await check('custom price: below the floor fails, at or above it passes', () => {
+  assert.equal(fails({ emailBody: 'The build is one fixed price of $2,400.' }), true);
+  assert.equal(fails({ nextStep: 'A fixed price of about $1,800 covers Phase 1.' }), true);
+  assert.equal(fails({ emailBody: `The build is one fixed price, from ${fmtUsd(CUSTOM_BUILD_FROM_USD)}.` }), false);
+  assert.equal(fails({ emailBody: 'The build is one fixed price of $4,000.' }), false);
+  // Savings and tool prices beside "fixed price" are not a build price.
+  assert.equal(fails({ emailBody: 'The build is one fixed price and saves you $2,000 in labor.' }), false);
+  assert.equal(fails({ emailBody: 'One fixed price covers it, replacing $1,200 of software.' }), false);
+  assert.equal(fails({ emailBody: 'One fixed price, so the $500 tool stays.' }), false);
+  assert.equal(fails({ engagementScope: '- Phase 1 at a $2,400 fixed price' }), true);
+  assert.equal(fails({ emailBody: 'It saves about $2,000 a month. The build is one fixed price.' }), false);
 });
 
 await check('empty ongoingSupportDescription fails', () => {
@@ -160,26 +179,23 @@ await check('empty ongoingSupportDescription fails', () => {
 });
 
 await check('PDF wording is ASCII only, carries every constant, and passes its own gate', () => {
-  for (const text of [MONTHLY_PLAN_TERMS, TEAM_HANDOFF]) {
+  for (const text of [CUSTOM_BUILD_TERMS, TEAM_HANDOFF]) {
     assert.match(text, /^[\x20-\x7E]*$/, 'non-ASCII or control character in PDF wording');
     assert.doesNotMatch(text, / x /, '"x" used as multiply');
   }
-  for (const figure of [fmtUsd(SETUP_FEE_USD), fmtUsd(MONTHLY_FEE_USD), fmtUsd(EXTRA_HOUR_RATE_USD)]) {
-    assert.ok(MONTHLY_PLAN_TERMS.includes(figure), `MONTHLY_PLAN_TERMS is missing ${figure}`);
-  }
+  assert.ok(CUSTOM_BUILD_TERMS.includes(fmtUsd(CUSTOM_BUILD_FROM_USD)), 'CUSTOM_BUILD_TERMS is missing the floor');
   // Max 11-02: the build rate stays internal; prospects see only the fixed price.
-  assert.ok(!MONTHLY_PLAN_TERMS.includes(`${fmtUsd(BUILD_RATE_USD)}/hr`), 'MONTHLY_PLAN_TERMS shows the internal build rate');
-  assert.match(MONTHLY_PLAN_TERMS, /replace[sd]? the setup/i, 'MONTHLY_PLAN_TERMS must say a custom build replaces the setup fee');
-  for (const n of [TRIAL_DAYS, MONTHLY_INCLUDED_HOURS, MIN_TERM_MONTHS]) {
-    assert.ok(MONTHLY_PLAN_TERMS.includes(String(n)), `MONTHLY_PLAN_TERMS is missing ${n}`);
-  }
+  assert.ok(!CUSTOM_BUILD_TERMS.includes(`${fmtUsd(BUILD_RATE_USD)}/hr`), 'CUSTOM_BUILD_TERMS shows the internal build rate');
+  assert.doesNotMatch(CUSTOM_BUILD_TERMS, /trial/i, 'custom builds have no free trial (2026-11-29)');
   assert.ok(TEAM_HANDOFF.includes(fmtUsd(TRAINING_RATE_USD)), 'TEAM_HANDOFF is missing the training rate');
   // If the model echoes either text verbatim, the gate must not throw.
-  assert.deepEqual(proposalTermsProblems(proposal({ emailBody: MONTHLY_PLAN_TERMS, ongoingSupportDescription: TEAM_HANDOFF })), []);
+  assert.deepEqual(proposalTermsProblems(proposal({ emailBody: CUSTOM_BUILD_TERMS, ongoingSupportDescription: TEAM_HANDOFF })), []);
 });
 
-await check('fixed-price range rounds to $100 and follows the build rate', () => {
-  assert.deepEqual(fixedPriceRange(12, 20), [12 * BUILD_RATE_USD, 20 * BUILD_RATE_USD]);
+await check('fixed-price range rounds to $100, follows the build rate and never goes below the floor', () => {
+  assert.deepEqual(fixedPriceRange(12, 20), [CUSTOM_BUILD_FROM_USD, 20 * BUILD_RATE_USD]);
+  assert.deepEqual(fixedPriceRange(20, 30), [20 * BUILD_RATE_USD, 30 * BUILD_RATE_USD]);
+  assert.deepEqual(fixedPriceRange(2, 5), [CUSTOM_BUILD_FROM_USD, CUSTOM_BUILD_FROM_USD]);
   const [lo, hi] = fixedPriceRange(12.3, 19.7);
   assert.equal(lo % 100, 0);
   assert.equal(hi % 100, 0);

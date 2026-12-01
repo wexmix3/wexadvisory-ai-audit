@@ -1,13 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AuditReportData, SnapshotIntake, ProposalContent, DecompressedProblem } from '@/types/audit';
 import {
-  EXTRA_HOUR_RATE_USD,
-  MIN_TERM_MONTHS,
-  MONTHLY_FEE_USD,
-  MONTHLY_INCLUDED_HOURS,
-  SETUP_FEE_USD,
+  CUSTOM_BUILD_FROM_USD,
   TEAM_HANDOFF,
-  TRIAL_DAYS,
   assertProposalTerms,
   fmtUsd,
 } from '@/lib/proposal/terms';
@@ -39,7 +34,7 @@ RULES:
 7. emailSubject must be specific: reference company name and the SAVINGS RANGE given below
 8. Quote savings only as the ranges written below (conservative to best case), copied as written, e.g. "$29K-$59K". Never quote a single figure, and never add up, re-estimate or round them yourself.
 9. Quote only the terms under ENGAGEMENT TERMS.
-10. The plan terms and team handoff under ENGAGEMENT TERMS are printed in the proposal PDF as written. Do not restate or extend them; in the emailBody, one sentence on the free trial and one saying a recorded team walkthrough is included are enough.
+10. The build terms and team handoff under ENGAGEMENT TERMS are printed in the proposal PDF as written. Do not restate or extend them; in the emailBody, one sentence saying the build gets one fixed price before work starts and one saying a recorded team walkthrough is included are enough.
 
 Output ONLY valid JSON: no markdown, no preamble:
 
@@ -58,8 +53,8 @@ Output ONLY valid JSON: no markdown, no preamble:
     }
   ],
   "engagementScope": "string: bullet-point style description of concrete deliverables for Phase 1 (quick wins). Use \\n to separate items.",
-  "engagementTimeline": "string: e.g. 'Phase 1 (Weeks 1-4): Quick wins implementation. Phase 2 (Weeks 5-16): Foundation build. After launch: the monthly plan.'",
-  "ongoingSupportDescription": "string: 1-2 sentences on what the monthly plan would cover for this company after launch",
+  "engagementTimeline": "string: e.g. 'Phase 1 (Weeks 1-4): Quick wins implementation. Phase 2 (Weeks 5-16): Foundation build. After launch: upkeep.'",
+  "ongoingSupportDescription": "string: 1-2 sentences on what upkeep would cover for this company after launch",
   "nextStep": "string: specific CTA sentence pointing to the Calendly link",
   "emailSubject": "string: specific subject line referencing company and the SAVINGS RANGE",
   "emailBody": "string: 3-4 paragraph email body. Use \\n\\n between paragraphs. Formal consulting tone. Sign off as Max Wexley, Wex Advisory."
@@ -124,8 +119,7 @@ TOP 3 OPPORTUNITIES (ranked by annual savings):
 ${top3}
 
 ENGAGEMENT TERMS:
-- Plan: free ${TRIAL_DAYS}-day trial on their real data. If they keep it: ${fmtUsd(SETUP_FEE_USD)} setup, then ${fmtUsd(MONTHLY_FEE_USD)} a month (founding price) including up to ${MONTHLY_INCLUDED_HOURS} change hours; extra hours ${fmtUsd(EXTRA_HOUR_RATE_USD)}; ${MIN_TERM_MONTHS}-month minimum.
-- Custom builds: one fixed price quoted before work starts, replacing the setup fee, never hourly.
+- Custom build: one fixed price quoted before work starts, from ${fmtUsd(CUSTOM_BUILD_FROM_USD)}; half to start, half at go-live; upkeep after launch quoted with the build; never hourly. There is no free trial.
 - Team handoff, included with every build: ${TEAM_HANDOFF}
 - Calendly link: https://calendly.com/maxwexley-wexadvisory/30min
 

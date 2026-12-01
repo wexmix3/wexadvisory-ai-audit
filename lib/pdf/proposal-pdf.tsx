@@ -9,12 +9,9 @@ import {
 } from '@react-pdf/renderer';
 import type { ProposalContent } from '@/types/audit';
 import {
-  MONTHLY_FEE_USD,
-  MONTHLY_INCLUDED_HOURS,
-  MONTHLY_PLAN_TERMS,
-  SETUP_FEE_USD,
+  CUSTOM_BUILD_FROM_USD,
+  CUSTOM_BUILD_TERMS,
   TEAM_HANDOFF,
-  TRIAL_DAYS,
   fixedPriceRange,
   fmtUsd,
 } from '@/lib/proposal/terms';
@@ -148,9 +145,13 @@ function CostOfDoingNothing({ content }: { content: ProposalContent }) {
   );
 }
 
-// "about $2,400 to $4,000 (12 to 20 hours of build), quoted as one fixed price before work starts"
+// "about $3,000 to $4,000 (12 to 20 hours of build), quoted as one fixed price before work starts".
+// Small builds sit on the floor at both ends: "about $3,000 (5 to 10 hours of build), ..."
 function fixedPriceLabel(hoursLow: number, hoursHigh: number): string {
   const [low, high] = fixedPriceRange(hoursLow, hoursHigh);
+  if (low === high) {
+    return `about ${fmtUsd(low)} (${hoursLow} to ${hoursHigh} hours of build), quoted as one fixed price before work starts`;
+  }
   return `about ${fmtUsd(low)} to ${fmtUsd(high)} (${hoursLow} to ${hoursHigh} hours of build), quoted as one fixed price before work starts`;
 }
 
@@ -234,7 +235,7 @@ function ExecutiveSummaryPage({ content }: { content: ProposalContent }) {
         </Text>
         <Text style={[s.body, { marginTop: 12 }]}>
           Wex Advisory will serve as your dedicated implementation partner, handling tool selection,
-          workflow design, build, and testing. After launch, upkeep and changes run on one flat monthly plan.
+          workflow design, build, and testing. The build is one fixed price, and upkeep after launch is quoted with it.
         </Text>
       </View>
       <Footer companyName={content.companyName} page="2" />
@@ -299,24 +300,24 @@ function EngagementPage({ content }: { content: ProposalContent }) {
 
         <View style={s.engRow}>
           <View style={s.engBox}>
-            <Text style={s.engLabel}>FREE TRIAL</Text>
-            <Text style={s.engValue}>{TRIAL_DAYS} days</Text>
-            <Text style={s.engSub}>on your real data</Text>
+            <Text style={s.engLabel}>FIXED PRICE</Text>
+            <Text style={s.engValue}>From {fmtUsd(CUSTOM_BUILD_FROM_USD)}</Text>
+            <Text style={s.engSub}>quoted before work starts</Text>
           </View>
           <View style={s.engBox}>
-            <Text style={s.engLabel}>SETUP</Text>
-            <Text style={s.engValue}>{fmtUsd(SETUP_FEE_USD)}</Text>
-            <Text style={s.engSub}>only if you keep it, half at signing</Text>
+            <Text style={s.engLabel}>PAYMENT</Text>
+            <Text style={s.engValue}>50 / 50</Text>
+            <Text style={s.engSub}>half to start, half at go-live</Text>
           </View>
           <View style={s.engBox}>
-            <Text style={s.engLabel}>MONTHLY</Text>
-            <Text style={s.engValue}>{fmtUsd(MONTHLY_FEE_USD)}</Text>
-            <Text style={s.engSub}>includes {MONTHLY_INCLUDED_HOURS} change hours</Text>
+            <Text style={s.engLabel}>UPKEEP</Text>
+            <Text style={s.engValue}>Quoted</Text>
+            <Text style={s.engSub}>with the build, in writing</Text>
           </View>
           <View style={s.engBox}>
-            <Text style={s.engLabel}>CUSTOM BUILDS</Text>
-            <Text style={s.engValue}>Fixed price</Text>
-            <Text style={s.engSub}>replaces setup, quoted up front</Text>
+            <Text style={s.engLabel}>TEAM HANDOFF</Text>
+            <Text style={s.engValue}>Included</Text>
+            <Text style={s.engSub}>recorded walkthrough + guide</Text>
           </View>
         </View>
 
@@ -336,7 +337,7 @@ function EngagementPage({ content }: { content: ProposalContent }) {
         <View style={s.planBox}>
           <Text style={[s.eyebrow, { marginBottom: 4 }]}>AFTER LAUNCH</Text>
           <Text style={s.body}>{content.ongoingSupportDescription}</Text>
-          <Text style={[s.body, { marginTop: 6 }]}>{MONTHLY_PLAN_TERMS}</Text>
+          <Text style={[s.body, { marginTop: 6 }]}>{CUSTOM_BUILD_TERMS}</Text>
         </View>
 
         <View style={s.planBox}>

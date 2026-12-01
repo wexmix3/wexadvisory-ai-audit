@@ -2,28 +2,32 @@ import type { ProposalContent } from '@/types/audit';
 
 // Engagement terms quoted in every automatic proposal. The prompt, the PDFs
 // and the terms check all read these, so they cannot disagree. Change a price
-// here only. Model since 2026-11-02 (Max): free AI Audit, then a free trial on
-// real data, then setup + a monthly plan if they keep it. Custom one-off
-// builds are one fixed price estimated from hours, never billed by the hour.
-// The site (wex-advisory) states the same terms; keep the two in step.
-export const BUILD_RATE_USD = 200; // also drives the audit's build-cost math (synthesize.ts)
+// here only. Two ways to buy since 2026-11-29 (Max). Products (ops dashboard,
+// daily priorities email, Team answers) run free for TRIAL_DAYS, then setup +
+// monthly. Custom builds get one fixed price estimated from hours, never below
+// CUSTOM_BUILD_FROM_USD, half to start and half at go-live, upkeep quoted with
+// the build, no free trial. Automatic proposals pitch audit opportunities,
+// which are custom builds, so they quote only the custom terms. The site
+// (wex-advisory src/lib/solutions.ts) states the same terms; keep them in step.
+export const BUILD_RATE_USD = 200; // internal only; also drives the audit's build-cost math (synthesize.ts)
 export const EXTRA_HOUR_RATE_USD = 150; // change hours beyond the monthly allowance
 export const TRAINING_RATE_USD = 200;
-export const SETUP_FEE_USD = 1000;
-export const MONTHLY_FEE_USD = 300; // founding price
+export const SETUP_FEE_USD = 1500; // products only
+export const MONTHLY_FEE_USD = 500; // products only
 export const MONTHLY_INCLUDED_HOURS = 2;
-export const TRIAL_DAYS = 30;
+export const TRIAL_DAYS = 30; // products only
 export const MIN_TERM_MONTHS = 3;
+export const CUSTOM_BUILD_FROM_USD = 3000;
 
 /** "$1,000". ASCII only, safe for Helvetica. */
 export function fmtUsd(n: number): string {
   return `$${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 }
 
-/** Fixed-price estimate from build hours, each end rounded to the nearest $100. */
+/** Fixed-price estimate from build hours, each end rounded to the nearest $100, never below the custom-build floor. */
 export function fixedPriceRange(hoursLow: number, hoursHigh: number): [number, number] {
-  const round100 = (n: number) => Math.max(100, Math.round(n / 100) * 100);
-  return [round100(hoursLow * BUILD_RATE_USD), round100(hoursHigh * BUILD_RATE_USD)];
+  const price = (hours: number) => Math.max(CUSTOM_BUILD_FROM_USD, Math.round((hours * BUILD_RATE_USD) / 100) * 100);
+  return [price(hoursLow), price(hoursHigh)];
 }
 
 // Printed verbatim in the PDF. ASCII only (Helvetica has no other glyphs).
@@ -36,16 +40,12 @@ export const TEAM_HANDOFF =
   `the tools change. Further training is available at $${TRAINING_RATE_USD} per hour.`;
 
 // Printed verbatim in the PDF's AFTER LAUNCH box, after the model's own
-// sentence on what the plan covers for this company. The model is told not to
+// sentence on what upkeep covers for this company. The model is told not to
 // restate these terms at length, so the full wording lives only here.
-export const MONTHLY_PLAN_TERMS =
-  `Start with a free ${TRIAL_DAYS}-day trial on your real data. The price and the day-${TRIAL_DAYS} date ` +
-  'are in writing on day one, and setup work during the trial is free. If you keep it: ' +
-  `${fmtUsd(SETUP_FEE_USD)} setup (half at signing, half at go-live) and ${fmtUsd(MONTHLY_FEE_USD)} a month ` +
-  `(founding price). The monthly covers upkeep and up to ${MONTHLY_INCLUDED_HOURS} hours of changes; ` +
-  `extra hours are ${fmtUsd(EXTRA_HOUR_RATE_USD)}. ${MIN_TERM_MONTHS}-month minimum, then month to month. ` +
-  'A custom build is one fixed price, quoted before work starts, and replaces the setup fee; the ' +
-  'monthly plan then covers its upkeep. Never billed hour by hour.';
+export const CUSTOM_BUILD_TERMS =
+  `This is a custom build: one fixed price, quoted before work starts, from ${fmtUsd(CUSTOM_BUILD_FROM_USD)}. ` +
+  'Half is due to start and half at go-live. Upkeep after launch is quoted with the build, so the ' +
+  'monthly cost is in writing before you say yes. Never billed hour by hour.';
 
 // Terms the model must not introduce. A proposal that quotes a rate or a
 // promise we do not offer is worse than no proposal, so this throws and the
@@ -63,6 +63,15 @@ const OFF_TERMS: { pattern: RegExp; label: string; negatable?: boolean }[] = [
     label: '"as needed" billing',
     negatable: true,
   },
+  // Proposals pitch custom builds, which have no free trial (2026-11-29).
+  // Tool trials ("Zapier has a free trial") are not ours, so only our own offer wording is matched.
+  // "Make.com has a free 14-day trial" must pass: a false positive throws the
+  // whole proposal away, which costs more than a missed trial sentence.
+  {
+    pattern: /\b(?:start|begin|book)s?\s+(?:with\s+)?(?:the|a|your|our)\s+(?:\d+[- ]day\s+free|free(?:\s+\d+[- ]day)?)\s+trial\b|\b(?:free(?:\s+\d+[- ]day)?|\d+[- ]day\s+free)\s+trial\s+on\s+(?:your|their)\s+(?:real\s+|own\s+)?data\b|\b(?:our|a|the)\s+(?:\d+[- ]day\s+free|free(?:\s+\d+[- ]day)?)\s+trial\s+is\s+included\b|\btry\s+(?:it|this|the build)\s+(?:for\s+)?free\b/i,
+    label: 'a free trial (custom builds have none)',
+    negatable: true,
+  },
   { pattern: /lifetime access/i, label: 'lifetime access' },
   { pattern: /on-?site (visit|training|session)/i, label: 'on-site visits' },
 ];
@@ -73,6 +82,13 @@ const HOURLY_RATE = /\$\s?(\d[\d,]*)\s*(?:\/\s*h(?:ou)?r|per hour|an hour)/gi;
 const MONTHLY_FIGURE = /\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k)?\s*(?:\/\s*mo(?:nth)?\b|per\s+month\b|a\s+month\b|each\s+month\b|every\s+month\b|monthly\b)/gi;
 const SETUP_FIGURE_BEFORE = /\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k)?\s*(?:one[- ]time\s+)?set-?up\b/gi;
 const SETUP_FIGURE_AFTER = /\bset-?up(?:\s+fee)?(?:\s+(?:is|of|at|costs?|runs?))?\s*[:(]?\s*\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k)?/gi;
+// A build price stated as the fixed price itself: "fixed price of $2,400",
+// "fixed price, about $1,800", "$2,400 fixed price". A figure elsewhere in the
+// sentence ("one fixed price and saves you $2,000") is not a build price.
+const BUILD_FIGURES = [
+  /\bfixed[- ]price\b,?(?:\s+(?:of|is|at|around|about|roughly|from|starting at|just))*\s*:?\s*\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k)?/gi,
+  /\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k)?\s+fixed[- ]price\b/gi,
+];
 
 // A $/month or setup figure is checked only when its sentence names our plan.
 // Tool prices ("Zapier $20/month", "$0 setup"), client savings and the
@@ -140,6 +156,15 @@ export function proposalTermsProblems(content: ProposalContent): string[] {
         const amount = amountOf(m[1], m[2]);
         if (amount !== SETUP_FEE_USD && OUR_SETUP.test(sentenceAround(text, m.index ?? 0))) {
           problems.push(`${field} quotes ${fmtUsd(amount)} setup; setup is ${fmtUsd(SETUP_FEE_USD)}`);
+        }
+      }
+    }
+    // A stated build price may not undercut the floor.
+    for (const re of BUILD_FIGURES) {
+      for (const m of text.matchAll(re)) {
+        const amount = amountOf(m[1], m[2]);
+        if (amount < CUSTOM_BUILD_FROM_USD) {
+          problems.push(`${field} quotes a ${fmtUsd(amount)} build; custom builds start at ${fmtUsd(CUSTOM_BUILD_FROM_USD)}`);
         }
       }
     }
