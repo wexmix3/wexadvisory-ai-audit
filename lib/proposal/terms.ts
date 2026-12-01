@@ -2,21 +2,18 @@ import type { ProposalContent } from '@/types/audit';
 
 // Engagement terms quoted in every automatic proposal. The prompt, the PDFs
 // and the terms check all read these, so they cannot disagree. Change a price
-// here only. Two ways to buy since 2026-11-29 (Max). Products (ops dashboard,
-// daily priorities email, Team answers) run free for TRIAL_DAYS, then setup +
-// monthly. Custom builds get one fixed price estimated from hours, never below
-// CUSTOM_BUILD_FROM_USD, half to start and half at go-live, upkeep quoted with
-// the build, no free trial. Automatic proposals pitch audit opportunities,
-// which are custom builds, so they quote only the custom terms. The site
+// here only. Two ways to buy (Max, 2026-11-29, refined 2026-12-01). Products
+// (ops dashboard, daily priorities email, Team answers) run free for 30 days,
+// then setup from PRODUCT_FROM_USD. Custom builds get one fixed price
+// estimated from hours, never below CUSTOM_BUILD_FROM_USD, half to start and
+// half at go-live, no free trial. The monthly fee is set per client and never
+// stated by a proposal. Automatic proposals pitch audit opportunities, which
+// are custom builds, so they quote only the custom terms. The site
 // (wex-advisory src/lib/solutions.ts) states the same terms; keep them in step.
 export const BUILD_RATE_USD = 200; // internal only; also drives the audit's build-cost math (synthesize.ts)
-export const EXTRA_HOUR_RATE_USD = 200; // change hours beyond the monthly allowance
+export const EXTRA_HOUR_RATE_USD = 200; // change hours beyond what the monthly fee covers
 export const TRAINING_RATE_USD = 200;
-export const SETUP_FEE_USD = 1500; // products only
-export const MONTHLY_FEE_USD = 500; // products only
-export const MONTHLY_INCLUDED_HOURS = 2;
-export const TRIAL_DAYS = 30; // products only
-export const MIN_TERM_MONTHS = 3;
+export const PRODUCT_FROM_USD = 1500; // products only: lowest setup we quote
 export const CUSTOM_BUILD_FROM_USD = 3000;
 
 /** "$1,000". ASCII only, safe for Helvetica. */
@@ -52,7 +49,7 @@ export const CUSTOM_BUILD_TERMS =
 // pipeline records the failure and alerts. negatable: a match right after
 // "never"/"not"/"no" is the correct statement, not a violation.
 const OFF_TERMS: { pattern: RegExp; label: string; negatable?: boolean }[] = [
-  { pattern: /retainer/i, label: 'a retainer (we sell a monthly plan, not a retainer)', negatable: true },
+  { pattern: /retainer/i, label: 'a retainer (the monthly fee is upkeep set per client, not a retainer)', negatable: true },
   // Billing language is about our invoices; client staff are "paid", not "billed".
   { pattern: /\bbilled\s+(?:hourly|by the hour|per hour|hour by hour|on an hourly basis)\b/i, label: 'hourly billing', negatable: true },
   { pattern: /\bhourly\s+(?:maintenance|support|upkeep|billing)\b/i, label: 'hourly maintenance', negatable: true },
@@ -94,7 +91,10 @@ const BUILD_FIGURES = [
 // Tool prices ("Zapier $20/month", "$0 setup"), client savings and the
 // client's current setup never carry these words. Broader cues ("trial",
 // "after launch", "Wex") also sit beside tool prices, so they are left out.
-const OUR_PLAN = /\b(?:founding|our plan|monthly plan|our fee|monthly fee|change hours|included hours|the plan (?:is|costs))\b/i;
+const OUR_PLAN = /\b(?:founding|our plan|monthly plan|our fee|monthly fee|change hours|included hours|the plan (?:is|costs)|upkeep (?:is|costs|runs))\b/i;
+// Our monthly fees start at $200 (internal floor); smaller figures in a plan
+// sentence are tool prices ("Make.com's monthly fee is $9/month"), not ours.
+const OUR_MONTHLY_MIN_USD = 100;
 const OUR_SETUP = /\b(?:founding|our plan|monthly plan|our fee|signing|go-live|keep it|half)\b/i;
 // "$45/hr coordinator" is the client's staff cost, not a rate we quote.
 const STAFF = /\b(?:coordinator|clerk|admin|assistant|staff|team member|employee|bookkeeper|manager|hire|labou?r)\b/i;
@@ -147,15 +147,16 @@ export function proposalTermsProblems(content: ProposalContent): string[] {
 
     for (const m of text.matchAll(MONTHLY_FIGURE)) {
       const amount = amountOf(m[1], m[2]);
-      if (amount !== MONTHLY_FEE_USD && OUR_PLAN.test(sentenceAround(text, m.index ?? 0))) {
-        problems.push(`${field} quotes ${fmtUsd(amount)} a month; the monthly plan is ${fmtUsd(MONTHLY_FEE_USD)}`);
+      // The monthly fee is set per client (2026-12-01): a proposal never states one.
+      if (amount >= OUR_MONTHLY_MIN_USD && OUR_PLAN.test(sentenceAround(text, m.index ?? 0))) {
+        problems.push(`${field} quotes ${fmtUsd(amount)} a month; the monthly fee is set per client, not in the proposal`);
       }
     }
     for (const re of [SETUP_FIGURE_BEFORE, SETUP_FIGURE_AFTER]) {
       for (const m of text.matchAll(re)) {
         const amount = amountOf(m[1], m[2]);
-        if (amount !== SETUP_FEE_USD && OUR_SETUP.test(sentenceAround(text, m.index ?? 0))) {
-          problems.push(`${field} quotes ${fmtUsd(amount)} setup; setup is ${fmtUsd(SETUP_FEE_USD)}`);
+        if (amount < PRODUCT_FROM_USD && OUR_SETUP.test(sentenceAround(text, m.index ?? 0))) {
+          problems.push(`${field} quotes ${fmtUsd(amount)} setup; setup starts at ${fmtUsd(PRODUCT_FROM_USD)}`);
         }
       }
     }

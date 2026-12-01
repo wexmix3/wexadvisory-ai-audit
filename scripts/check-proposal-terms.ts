@@ -71,12 +71,17 @@ await check('clean proposal passes (and assertProposalTerms does not throw)', ()
   assertProposalTerms(proposal());
 });
 
-await check('monthly fee: $500/month passes, $350/month fails', () => {
-  assert.equal(fails({ ongoingSupportDescription: 'The monthly plan is $500/month and covers upkeep.' }), false);
-  assert.equal(fails({ engagementTimeline: 'After launch: $500 a month.' }), false);
+await check('monthly fee: any figure for our plan fails (set per client since 2026-12-01)', () => {
+  assert.equal(fails({ ongoingSupportDescription: 'The monthly plan is $500/month and covers upkeep.' }), true);
   assert.equal(fails({ ongoingSupportDescription: 'The monthly plan is $350/month and covers upkeep.' }), true);
   assert.equal(fails({ emailBody: 'After launch the monthly plan is $350 per month.' }), true);
   assert.equal(fails({ nextStep: 'Keep it at the founding price of $300 monthly.' }), true);
+  assert.equal(fails({ ongoingSupportDescription: 'Upkeep is $400 a month.' }), true);
+  assert.equal(fails({ ongoingSupportDescription: 'The monthly fee is quoted with the build.' }), false);
+  assert.equal(fails({ ongoingSupportDescription: 'Upkeep covers keeping Zapier ($20/month) running.' }), false);
+  // Tool prices in a plan-worded sentence are not our fee.
+  assert.equal(fails({ engagementScope: "- Make.com's monthly fee is $9/month" }), false);
+  assert.equal(fails({ ongoingSupportDescription: 'Upkeep of the Zapier connection is $20/month.' }), false);
   // By design a figure with no plan word is not ours: tool prices sit beside "trial", "Wex", "after launch".
   for (const line of [
     '- Wex configures Zapier ($20/month) and Make.com',
@@ -86,10 +91,10 @@ await check('monthly fee: $500/month passes, $350/month fails', () => {
   ]) assert.equal(fails({ engagementScope: line }), false, line);
 });
 
-await check('setup fee: $1,500 setup passes, $1,000 setup fails', () => {
+await check('setup fee: at or above the $1,500 floor passes, below it fails', () => {
   assert.equal(fails({ engagementTimeline: 'If you keep it: $1,500 setup, half at signing.' }), false);
+  assert.equal(fails({ emailBody: 'The setup fee is $2,000, half at signing.' }), false);
   assert.equal(fails({ engagementTimeline: 'If you keep it: $1,000 setup, half at signing.' }), true);
-  assert.equal(fails({ emailBody: 'The setup fee is $2,000, half at signing.' }), true);
   // Tool and client setup prices are not ours.
   for (const line of ['- Twilio: $0 setup, $1/month per number', 'Your current setup costs $2,000.', '- HubSpot onboarding setup: $3,000 one-time (their price)'])
     assert.equal(fails({ engagementScope: line }), false, line);
