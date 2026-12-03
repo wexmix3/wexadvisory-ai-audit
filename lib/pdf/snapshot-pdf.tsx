@@ -5,9 +5,11 @@ import {
   Text,
   View,
   Link,
+  Image,
   StyleSheet,
   renderToBuffer,
 } from '@react-pdf/renderer';
+import { WEX_MARK_ON_DARK } from './brand-mark';
 import type { AuditReportData, InputSource } from '@/types/audit';
 
 const CALENDLY_URL = 'https://calendly.com/maxwexley-wexadvisory/30min';
@@ -504,6 +506,7 @@ function SnapshotPDF({ companyName, companyUrl, report, generatedDate }: Props) 
       <Page size="A4" style={s.coverPage}>
         <View style={s.coverBody}>
           <View style={s.coverGap}>
+            <Image src={WEX_MARK_ON_DARK} style={{ width: 34, height: 34, marginBottom: 16 }} />
             <Text style={s.coverEyebrow}>WEX ADVISORY  |  CONFIDENTIAL</Text>
             <Text style={s.coverTitle}>AI Opportunity{'\n'}Snapshot</Text>
             <Text style={s.coverCompany}>{companyName}</Text>

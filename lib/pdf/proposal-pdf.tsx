@@ -4,9 +4,11 @@ import {
   Page,
   Text,
   View,
+  Image,
   StyleSheet,
   renderToBuffer,
 } from '@react-pdf/renderer';
+import { WEX_MARK_ON_DARK } from './brand-mark';
 import type { ProposalContent } from '@/types/audit';
 import {
   CUSTOM_BUILD_FROM_USD,
@@ -174,6 +176,7 @@ function CoverPage({ content }: { content: ProposalContent }) {
   return (
     <Page size="LETTER" style={s.cover}>
       <View style={s.coverBody}>
+        <Image src={WEX_MARK_ON_DARK} style={{ width: 34, height: 34, marginBottom: 16 }} />
         <Text style={s.coverEyebrow}>WEX ADVISORY</Text>
         <Text style={s.coverType}>CONSULTING PROPOSAL</Text>
         <Text style={s.coverTitle}>AI Automation{'\n'}Engagement</Text>

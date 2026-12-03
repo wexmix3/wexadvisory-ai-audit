@@ -114,6 +114,8 @@ export default function AuditPage() {
       <div className="w-full max-w-lg">
         {/* Logo */}
         <div className="text-center mb-10">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/wex-mark-on-dark.svg" alt="" width={44} height={44} className="mx-auto mb-4" />
           <div className="text-[#C8A84B] text-sm font-semibold tracking-widest uppercase mb-2">Wex Advisory</div>
           <h1 className="text-white text-3xl font-bold">AI Opportunity Snapshot</h1>
           <p className="text-slate-400 mt-2 text-base">Free analysis · 2–3 minutes · No credit card</p>

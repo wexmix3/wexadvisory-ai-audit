@@ -17,17 +17,12 @@ export default function AuditNav() {
         </a>
 
         <Link href="/" className="flex items-center gap-2.5">
-          {/* Double-V monogram: outer ∨ = W (white), inner ∧ = A (gold) */}
-          <svg width="36" height="39" viewBox="0 0 110 115" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <polyline points="5,12 55,95 105,12"
-              stroke="white" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round"/>
-            <polyline points="22,103 55,20 88,103"
-              stroke="#C8A84B" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-          <div className="flex flex-col leading-none gap-1">
-            <span className="text-white font-bold text-base tracking-wide" style={{ fontFamily: 'Georgia, serif' }}>Wex</span>
-            <span className="text-[#C8A84B] text-[8px] font-light tracking-[0.35em] uppercase">Advisory</span>
-          </div>
+          {/* Wex Advisory mark: navy cell, cream W, gold fill handle (on-dark version) */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/wex-mark-on-dark.svg" alt="" width={32} height={32} />
+          <span className="text-white font-bold text-base tracking-tight">
+            Wex <span className="font-medium">Advisory</span>
+          </span>
         </Link>
 
         <a
