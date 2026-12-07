@@ -36,6 +36,17 @@ export const TEAM_HANDOFF =
   'While we are working together, there is a refresher each quarter and the guide is updated when ' +
   `the tools change. Further training is available at $${TRAINING_RATE_USD} per hour.`;
 
+// Printed verbatim in the PDF after TEAM HANDOFF. Same five promises as the
+// wexadvisory.com FAQ ("What if the AI makes a mistake?") and the internal
+// delivery standard (aios context/wex-delivery-standard.md, 2026-12-06);
+// change all three together. ASCII only.
+export const BEFORE_GO_LIVE =
+  'Nothing goes live until it has been tested. Before launch, the build is checked against real past ' +
+  'examples from your business, then it runs alongside your team for about a week so you can compare ' +
+  'its work with theirs. Anything that moves money, messages a customer or cannot be undone waits for a ' +
+  'person on your team to approve it. Every AI account it uses has a hard monthly spending cap, and it ' +
+  'keeps a log of what it did and why, so any mistake can be traced and fixed.';
+
 // Printed verbatim in the PDF's AFTER LAUNCH box, after the model's own
 // sentence on what upkeep covers for this company. The model is told not to
 // restate these terms at length, so the full wording lives only here.

@@ -14,6 +14,7 @@ import {
   CUSTOM_BUILD_FROM_USD,
   CUSTOM_BUILD_TERMS,
   TEAM_HANDOFF,
+  BEFORE_GO_LIVE,
   fixedPriceRange,
   fmtUsd,
 } from '@/lib/proposal/terms';
@@ -346,6 +347,11 @@ function EngagementPage({ content }: { content: ProposalContent }) {
         <View style={s.planBox}>
           <Text style={[s.eyebrow, { marginBottom: 4 }]}>TEAM HANDOFF (INCLUDED)</Text>
           <Text style={s.body}>{TEAM_HANDOFF}</Text>
+        </View>
+
+        <View style={s.planBox}>
+          <Text style={[s.eyebrow, { marginBottom: 4 }]}>BEFORE YOU RELY ON IT</Text>
+          <Text style={s.body}>{BEFORE_GO_LIVE}</Text>
         </View>
       </View>
       <Footer companyName={content.companyName} page="4" />

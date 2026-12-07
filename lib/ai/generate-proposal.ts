@@ -3,6 +3,7 @@ import type { AuditReportData, SnapshotIntake, ProposalContent, DecompressedProb
 import {
   CUSTOM_BUILD_FROM_USD,
   TEAM_HANDOFF,
+  BEFORE_GO_LIVE,
   assertProposalTerms,
   fmtUsd,
 } from '@/lib/proposal/terms';
@@ -121,6 +122,7 @@ ${top3}
 ENGAGEMENT TERMS:
 - Custom build: one fixed price quoted before work starts, from ${fmtUsd(CUSTOM_BUILD_FROM_USD)}; half to start, half at go-live; upkeep after launch quoted with the build; never hourly. There is no free trial.
 - Team handoff, included with every build: ${TEAM_HANDOFF}
+- Before go-live (printed verbatim in the PDF; do not restate it at length or promise anything beyond it): ${BEFORE_GO_LIVE}
 - Calendly link: https://calendly.com/maxwexley-wexadvisory/30min
 
 Generate the proposal JSON. Be specific to ${intake.companyName} — reference their actual processes and tools, not generic descriptions.`;
