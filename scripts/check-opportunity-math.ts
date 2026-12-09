@@ -471,6 +471,13 @@ check('cost of doing nothing sums the detailed audit opportunities once each, in
   const none = { opportunities: [{ title: 'A' }] } as unknown as ProposalContent;
   attachAuditFigures(none, { opportunities: [opp({ title: 'A', annualLaborCost: 0 })] } as unknown as AuditReportData);
   assert.equal(none.costOfDoingNothing, undefined);
+
+  // The owner's money-lost figure rides along x12, separate from savings (2026-12-07, B-324).
+  const lost = { opportunities: [{ title: 'A' }] } as unknown as ProposalContent;
+  attachAuditFigures(lost, { opportunities: report.opportunities!.slice(0, 1), ownerReported: { moneyLostPerMonth: 500 } } as unknown as AuditReportData);
+  assert.equal(lost.costOfDoingNothing!.moneyLostAnnual, 6000);
+  assert.equal(lost.costOfDoingNothing!.savingsBest, 18000);
+  assert.equal('moneyLostAnnual' in content.costOfDoingNothing!, false);
 });
 
 check('exact dollar figures are flagged, ranges are not', () => {

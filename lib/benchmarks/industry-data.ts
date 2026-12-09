@@ -122,8 +122,19 @@ const BENCHMARKS: Record<string, IndustryBenchmark> = {
       { title: 'Marketing / Email', avgHourlyRate: 38, pctOfWorkforce: 20 },
       { title: 'Operations / Fulfillment', avgHourlyRate: 20, pctOfWorkforce: 25 },
       { title: 'Merchandising / Buying', avgHourlyRate: 35, pctOfWorkforce: 15 },
+      { title: 'Bookkeeping / Finance', avgHourlyRate: 35, pctOfWorkforce: 10 },
     ],
     departmentWorkflows: {
+      // Finance added 2026-12-07 (x-bookmarks B-358): multi-channel brands spend real
+      // time on back-office money work the audit never surfaced. Hours and ceilings
+      // are estimates on the same basis as the rest of this file (the PDF labels
+      // them "benchmark estimate"), not sourced figures.
+      Finance: [
+        { name: 'Payout reconciliation (Shopify, Amazon, Stripe vs bank)', hoursPerWeekPerFte: 4, automationCeilingPct: 70 },
+        { name: 'Supplier invoice and PO matching', hoursPerWeekPerFte: 3, automationCeilingPct: 65 },
+        { name: 'Refund, chargeback and order-exception tracking', hoursPerWeekPerFte: 3, automationCeilingPct: 60 },
+        { name: 'Ad spend vs invoice and platform report checks', hoursPerWeekPerFte: 2, automationCeilingPct: 70 },
+      ],
       'Customer Service': [
         { name: 'Order status inquiries', hoursPerWeekPerFte: 15, automationCeilingPct: 80 },
         { name: 'Returns and refund processing', hoursPerWeekPerFte: 8, automationCeilingPct: 65 },

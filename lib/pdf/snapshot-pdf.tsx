@@ -181,14 +181,6 @@ function fmtRange(best: number, conservative?: number) {
   return typeof conservative === 'number' ? `${fmt(conservative)}-${fmt(best)}` : fmt(best);
 }
 
-// Short label under the INVESTMENT pill. The pill value above already prints
-// the dollar range (implementationCostLow/High = build hours x BUILD_RATE_USD,
-// set in opportunity-math.ts), so the label says how it is sold, not the
-// figure again: "one fixed price, about 12 to 20 hrs".
-function snapshotFixedPrice(hoursLow: number, hoursHigh: number): string {
-  return `one fixed price, about ${hoursLow} to ${hoursHigh} hrs`;
-}
-
 function usd(n: number) {
   return `$${Math.round(Number(n) || 0).toLocaleString('en-US')}`;
 }
@@ -338,7 +330,7 @@ function OpportunityCard({ opp, idx }: { opp: AuditReportData['opportunities'][n
               : `= ${fmt(opp.annualSavings)} / year`}
           </Text>
           <Text style={s.mathNote}>
-            Annual labor cost at risk: {fmt(laborCost)}  |  {opp.automationCeilingPct}% can be automated
+            Staff time on this work is worth about {fmt(laborCost)} a year  |  {opp.automationCeilingPct}% can be automated
           </Text>
           {opp.inputSources && (
             <Text style={s.mathNote}>
@@ -359,21 +351,16 @@ function OpportunityCard({ opp, idx }: { opp: AuditReportData['opportunities'][n
             <Text style={s.implLbl}>TIMELINE</Text>
             <Text style={s.implVal}>{opp.implementationWeeks} weeks</Text>
           </View>
+          {/* No build price or payback in the free audit (Max, 2026-12-07): price is set on the call. */}
           <View style={s.implPill}>
-            <Text style={s.implLbl}>INVESTMENT</Text>
-            {/* Small builds sit on the $3,000 floor at both ends: print one figure, not "$3,000-$3,000". */}
-            <Text style={s.implVal}>
-              {opp.implementationCostLow === opp.implementationCostHigh
-                ? usd(opp.implementationCostLow)
-                : `${usd(opp.implementationCostLow)}-${usd(opp.implementationCostHigh)}`}
+            <Text style={s.implLbl}>SAVES AT LEAST</Text>
+            <Text style={[s.implVal, { color: GREEN }]}>
+              {usd((typeof opp.annualSavingsConservative === 'number' ? opp.annualSavingsConservative : opp.annualSavings) / 12)}/mo
             </Text>
-            {typeof opp.buildHoursLow === 'number' && typeof opp.buildHoursHigh === 'number' && (
-              <Text style={s.implLbl}>{snapshotFixedPrice(opp.buildHoursLow, opp.buildHoursHigh)}</Text>
-            )}
           </View>
           <View style={s.implPill}>
-            <Text style={s.implLbl}>PAYBACK</Text>
-            <Text style={[s.implVal, { color: GREEN }]}>{opp.roiMonths} months</Text>
+            <Text style={s.implLbl}>PRICE</Text>
+            <Text style={s.implVal}>On a call</Text>
           </View>
         </View>
 
@@ -431,10 +418,7 @@ function Roadmap({ implementationRoadmap }: { implementationRoadmap: AuditReport
             ))}
           </View>
           <View style={s.phaseTotals}>
-            <View style={s.phaseTotRow}>
-              <Text style={s.phaseTotLbl}>Investment</Text>
-              <Text style={s.phaseTotVal}>{fmt(phase.totalInvestment)}</Text>
-            </View>
+            {/* No Investment row: no build prices in the free audit (Max, 2026-12-07). */}
             <View style={s.phaseTotRow}>
               <Text style={s.phaseTotLbl}>Annual Savings</Text>
               {/* Savings are copied from opportunities in code; a phase of supporting work claims none. */}
@@ -467,7 +451,7 @@ function NextStepsCta({ nextSteps }: { nextSteps: AuditReportData['nextSteps'] }
         <Text style={s.ctaTitle}>Free 30-minute numbers review</Text>
         <Text style={s.ctaBody}>
           We swap my estimates for your real numbers on your top workflow.
-          You leave with an hours estimate to build it.
+          You leave with one fixed price to build it, set with your numbers.
         </Text>
         <Link src={CALENDLY_URL} style={s.ctaLink}>
           <View style={s.ctaBtn}>
@@ -590,6 +574,17 @@ function SnapshotPDF({ companyName, companyUrl, report, generatedDate }: Props) 
               <Text style={s.metricLbl}>QUICK WIN OPPORTUNITIES</Text>
             </View>
           </View>
+
+          {(report.ownerReported?.moneyLostPerMonth ?? 0) > 0 && (
+            <View style={s.infoBox} wrap={false}>
+              <Text style={s.infoLbl}>MONEY LOST (YOUR NUMBER)</Text>
+              <Text style={s.infoTxt}>
+                You told us mistakes, missed charges and late payments in this work cost about{' '}
+                {usd(report.ownerReported!.moneyLostPerMonth!)} a month, about {usd(report.ownerReported!.moneyLostPerMonth! * 12)} a year.
+                That is on top of the staff time above and is not counted in the savings.
+              </Text>
+            </View>
+          )}
 
           {hasRange && (
             <View style={s.infoBox} wrap={false}>

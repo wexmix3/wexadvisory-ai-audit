@@ -55,6 +55,7 @@ export default function AuditPage() {
     employeeRange: '11-50',
     biggestChallenge: '',
     hoursPerWeek: '',
+    moneyLostPerMonth: '',
     contactName: '',
     contactEmail: '',
   }));
@@ -251,6 +252,21 @@ export default function AuditPage() {
                     placeholder="e.g. 5"
                     value={form.hoursPerWeek}
                     onChange={(e) => update('hoursPerWeek', e.target.value)}
+                    className="w-full bg-slate-900 border border-slate-600 text-white rounded-lg px-4 py-3 focus:outline-none focus:border-[#C8A84B] transition-colors placeholder-slate-500"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="moneyLostPerMonth" className="text-slate-300 text-sm font-medium block mb-1.5">
+                    Roughly what do mistakes, missed charges or late payments in that work cost you a month? (optional, a guess is fine)
+                  </label>
+                  <input
+                    id="moneyLostPerMonth"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="e.g. $500"
+                    value={form.moneyLostPerMonth}
+                    onChange={(e) => update('moneyLostPerMonth', e.target.value)}
                     className="w-full bg-slate-900 border border-slate-600 text-white rounded-lg px-4 py-3 focus:outline-none focus:border-[#C8A84B] transition-colors placeholder-slate-500"
                   />
                 </div>

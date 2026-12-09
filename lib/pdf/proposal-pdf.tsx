@@ -11,12 +11,9 @@ import {
 import { WEX_MARK_ON_DARK } from './brand-mark';
 import type { ProposalContent } from '@/types/audit';
 import {
-  CUSTOM_BUILD_FROM_USD,
   CUSTOM_BUILD_TERMS,
   TEAM_HANDOFF,
   BEFORE_GO_LIVE,
-  fixedPriceRange,
-  fmtUsd,
 } from '@/lib/proposal/terms';
 import { fmtRange, fmtShort } from '@/lib/ai/opportunity-math';
 
@@ -128,7 +125,7 @@ function CostOfDoingNothing({ content }: { content: ProposalContent }) {
           <Text style={s.engSub}>today, on the work in this proposal</Text>
         </View>
         <View style={s.engBox}>
-          <Text style={s.engLabel}>WHAT THOSE HOURS COST</Text>
+          <Text style={s.engLabel}>STAFF TIME WORTH</Text>
           <Text style={s.engValue}>{fmtShort(c.annualLaborCost)}/yr</Text>
           <Text style={s.engSub}>at the loaded hourly rates in your audit</Text>
         </View>
@@ -137,25 +134,29 @@ function CostOfDoingNothing({ content }: { content: ProposalContent }) {
           <Text style={s.engValue}>{leftOnTable}/yr</Text>
           <Text style={s.engSub}>the share automation can take back</Text>
         </View>
+        {typeof c.moneyLostAnnual === 'number' && c.moneyLostAnnual > 0 && (
+          <View style={s.engBox}>
+            <Text style={s.engLabel}>MONEY LOST (YOUR NUMBER)</Text>
+            <Text style={s.engValue}>{fmtShort(c.moneyLostAnnual)}/yr</Text>
+            <Text style={s.engSub}>mistakes, missed charges, late payments</Text>
+          </View>
+        )}
       </View>
       <View style={s.nothingBottom}>
+        {/* "Staff time worth", not "costs": saved hours only become money if a hire is avoided or the time is resold (x-bookmarks B-287). */}
         <Text style={s.nothingText}>
-          Every year this work stays manual costs about <Text style={s.nothingNum}>{fmtShort(c.annualLaborCost)}</Text> in
-          staff time. Automation can take back about <Text style={s.nothingNum}>{leftOnTable}</Text> of that.
+          This work takes staff time worth about <Text style={s.nothingNum}>{fmtShort(c.annualLaborCost)}</Text> a
+          year. Automation can take back about <Text style={s.nothingNum}>{leftOnTable}</Text> of that.
+          {typeof c.moneyLostAnnual === 'number' && c.moneyLostAnnual > 0 ? (
+            <Text>
+              {' '}You also told us mistakes, missed charges and late payments cost about{' '}
+              <Text style={s.nothingNum}>{fmtShort(c.moneyLostAnnual)}</Text> a year, on top of that.
+            </Text>
+          ) : null}
         </Text>
       </View>
     </View>
   );
-}
-
-// "about $3,000 to $4,000 (12 to 20 hours of build), quoted as one fixed price before work starts".
-// Small builds sit on the floor at both ends: "about $3,000 (5 to 10 hours of build), ..."
-function fixedPriceLabel(hoursLow: number, hoursHigh: number): string {
-  const [low, high] = fixedPriceRange(hoursLow, hoursHigh);
-  if (low === high) {
-    return `about ${fmtUsd(low)} (${hoursLow} to ${hoursHigh} hours of build), quoted as one fixed price before work starts`;
-  }
-  return `about ${fmtUsd(low)} to ${fmtUsd(high)} (${hoursLow} to ${hoursHigh} hours of build), quoted as one fixed price before work starts`;
 }
 
 function Footer({ companyName, page }: { companyName: string; page: string }) {
@@ -278,12 +279,7 @@ function OpportunitiesPage({ content }: { content: ProposalContent }) {
                   <Text style={s.oppMetaKey}>Annual savings:</Text>
                   <Text style={s.oppMetaVal}>{fmtRange(opp.estimatedSavings, opp.estimatedSavingsConservative)}</Text>
                 </View>
-                {typeof opp.buildHoursLow === 'number' && typeof opp.buildHoursHigh === 'number' && (
-                  <View style={s.oppMetaItem}>
-                    <Text style={s.oppMetaKey}>Estimated fixed price:</Text>
-                    <Text style={s.oppMetaVal}>{fixedPriceLabel(opp.buildHoursLow, opp.buildHoursHigh)}</Text>
-                  </View>
-                )}
+                {/* No build price in the free audit or proposal (Max, 2026-12-07): the price is set on a call. */}
               </View>
             </View>
           </View>
@@ -304,9 +300,9 @@ function EngagementPage({ content }: { content: ProposalContent }) {
 
         <View style={s.engRow}>
           <View style={s.engBox}>
-            <Text style={s.engLabel}>FIXED PRICE</Text>
-            <Text style={s.engValue}>From {fmtUsd(CUSTOM_BUILD_FROM_USD)}</Text>
-            <Text style={s.engSub}>quoted before work starts</Text>
+            <Text style={s.engLabel}>PRICE</Text>
+            <Text style={s.engValue}>On a call</Text>
+            <Text style={s.engSub}>one fixed price, set with your numbers</Text>
           </View>
           <View style={s.engBox}>
             <Text style={s.engLabel}>PAYMENT</Text>

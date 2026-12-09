@@ -18,6 +18,8 @@ export interface SnapshotIntake {
   prospectId?: string;
   /** Hours a week they say the biggestChallenge task takes. Optional; only 0 < h <= 168 is kept. */
   hoursPerWeek?: number;
+  /** Dollars a month they say mistakes, missed charges or late payments in that work cost. Optional; only 0 < x <= 10,000,000 is kept. Added 2026-12-07 (x-bookmarks B-324). */
+  moneyLostPerMonth?: number;
 }
 
 export interface BusinessClassification {
@@ -185,6 +187,10 @@ export interface AuditReportData {
     /** @deprecated not generated since 2026-10-18; kept for old stored reports */
     callToAction?: string;
   };
+  /** Figures the owner gave on the intake form, copied in code (never model text). Added 2026-12-07. */
+  ownerReported?: {
+    moneyLostPerMonth?: number;
+  };
 }
 
 export type ProposalStatus = 'pending' | 'generated' | 'failed' | 'sent';
@@ -211,6 +217,8 @@ export interface CostOfDoingNothing {
   /** Savings left on the table each year: best case, and conservative when every source has one. */
   savingsBest: number;
   savingsConservative?: number;
+  /** Money lost a year to mistakes, missed charges or late payments: the owner's own monthly figure x 12. Kept separate from savings. */
+  moneyLostAnnual?: number;
 }
 
 export interface ProposalContent {

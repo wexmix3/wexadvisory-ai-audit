@@ -156,6 +156,12 @@ export async function runAuditPipeline(auditId: string, intake: SnapshotIntake) 
       );
     }
 
+    // The owner's own money-lost figure rides along as theirs, never mixed into
+    // the computed savings (2026-12-07, x-bookmarks B-324).
+    if (intake.moneyLostPerMonth) {
+      reportData.ownerReported = { moneyLostPerMonth: intake.moneyLostPerMonth };
+    }
+
     // Store results
     await db.from('audits').update({
       scores: reportData.scores,

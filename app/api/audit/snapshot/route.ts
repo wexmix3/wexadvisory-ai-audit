@@ -16,6 +16,16 @@ function parseHoursPerWeek(v: unknown): number | undefined {
   return Number.isFinite(n) && n > 0 && n <= 168 ? n : undefined;
 }
 
+// Optional intake answer, dollars a month. Strips "$" and commas; anything
+// implausible is dropped, not rejected (2026-12-07, x-bookmarks B-324).
+function parseMoneyLostPerMonth(v: unknown): number | undefined {
+  if (typeof v !== 'number' && typeof v !== 'string') return undefined;
+  const s = typeof v === 'string' ? v.replace(/[$,\s]/g, '') : v;
+  if (s === '') return undefined;
+  const n = Number(s);
+  return Number.isFinite(n) && n > 0 && n <= 10_000_000 ? Math.round(n) : undefined;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -26,6 +36,7 @@ export async function POST(req: NextRequest) {
       employeeRange: body.employeeRange || '11-50',
       biggestChallenge: (body.biggestChallenge || '').trim(),
       hoursPerWeek: parseHoursPerWeek(body.hoursPerWeek),
+      moneyLostPerMonth: parseMoneyLostPerMonth(body.moneyLostPerMonth),
       contactName: (body.contactName || '').trim(),
       contactEmail: (body.contactEmail || '').trim().toLowerCase(),
       utmSource: (body.utmSource || '').trim(),

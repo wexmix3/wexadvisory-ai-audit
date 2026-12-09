@@ -1,11 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { AuditReportData, SnapshotIntake, ProposalContent, DecompressedProblem } from '@/types/audit';
 import {
-  CUSTOM_BUILD_FROM_USD,
   TEAM_HANDOFF,
   BEFORE_GO_LIVE,
   assertProposalTerms,
-  fmtUsd,
 } from '@/lib/proposal/terms';
 import { attachAuditFigures, exactDollarFigures, fmtRange, replaceMoney } from '@/lib/ai/opportunity-math';
 import { stripEmDashesDeep } from '@/lib/ai/plain-text';
@@ -35,7 +33,9 @@ RULES:
 7. emailSubject must be specific: reference company name and the SAVINGS RANGE given below
 8. Quote savings only as the ranges written below (conservative to best case), copied as written, e.g. "$29K-$59K". Never quote a single figure, and never add up, re-estimate or round them yourself.
 9. Quote only the terms under ENGAGEMENT TERMS.
-10. The build terms and team handoff under ENGAGEMENT TERMS are printed in the proposal PDF as written. Do not restate or extend them; in the emailBody, one sentence saying the build gets one fixed price before work starts and one saying a recorded team walkthrough is included are enough.
+10. The build terms and team handoff under ENGAGEMENT TERMS are printed in the proposal PDF as written. Do not restate or extend them; in the emailBody, one sentence saying the price is set on a 30-minute call with their numbers and one saying a recorded team walkthrough is included are enough.
+11. Never state a price, cost, investment, fee or payback period for Wex Advisory's work anywhere. The price is set on the call. Tool prices from the audit (e.g. "Zapier, $20/month") may still be named.
+12. If MONEY LOST A MONTH is given, it is their own guess: you may mention it once as theirs ("you estimated about $X a month"), never add it to the savings ranges.
 
 Output ONLY valid JSON: no markdown, no preamble:
 
@@ -107,7 +107,7 @@ CONTACT NAME: ${intake.contactName}
 INDUSTRY: ${intake.industry}
 TEAM SIZE: ${intake.employeeRange} employees
 WHAT THEY WOULD NEVER DO AGAIN: "${intake.biggestChallenge}"
-${intake.hoursPerWeek ? `HOURS PER WEEK ON IT (their number): ${intake.hoursPerWeek}\n` : ''}
+${intake.hoursPerWeek ? `HOURS PER WEEK ON IT (their number): ${intake.hoursPerWeek}\n` : ''}${intake.moneyLostPerMonth ? `MONEY LOST A MONTH TO MISTAKES, MISSED CHARGES OR LATE PAYMENTS (their number, a guess): $${intake.moneyLostPerMonth.toLocaleString('en-US')}\n` : ''}
 AUDIT EXECUTIVE SUMMARY:
 - Headline: ${reportData.executiveSummary.headline}
 - SAVINGS RANGE (conservative to best case): ${fmtRange(reportData.executiveSummary.totalAnnualSavings, reportData.executiveSummary.totalAnnualSavingsConservative)}
@@ -120,7 +120,7 @@ TOP 3 OPPORTUNITIES (ranked by annual savings):
 ${top3}
 
 ENGAGEMENT TERMS:
-- Custom build: one fixed price quoted before work starts, from ${fmtUsd(CUSTOM_BUILD_FROM_USD)}; half to start, half at go-live; upkeep after launch quoted with the build; never hourly. There is no free trial.
+- Custom build: one fixed price, agreed on a 30-minute call with their numbers before work starts; half to start, half at go-live; upkeep after launch quoted with the build; never hourly. There is no free trial. This proposal states no price, cost, investment or payback for our work.
 - Team handoff, included with every build: ${TEAM_HANDOFF}
 - Before go-live (printed verbatim in the PDF; do not restate it at length or promise anything beyond it): ${BEFORE_GO_LIVE}
 - Calendly link: https://calendly.com/maxwexley-wexadvisory/30min

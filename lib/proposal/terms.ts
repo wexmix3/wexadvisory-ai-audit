@@ -34,7 +34,8 @@ export const TEAM_HANDOFF =
   'Every build includes a live walkthrough for your team, about an hour, on the tools as they run in ' +
   'your business. The session is recorded, and you keep the recording and a short written guide. ' +
   'While we are working together, there is a refresher each quarter and the guide is updated when ' +
-  `the tools change. Further training is available at $${TRAINING_RATE_USD} per hour.`;
+  // No rate here (Max, 2026-12-07: no pricing in the free audit or its proposal); training is priced on the call.
+  'the tools change. More training is available if your team wants it.';
 
 // Printed verbatim in the PDF after TEAM HANDOFF. Same five promises as the
 // wexadvisory.com FAQ ("What if the AI makes a mistake?") and the internal
@@ -51,7 +52,8 @@ export const BEFORE_GO_LIVE =
 // sentence on what upkeep covers for this company. The model is told not to
 // restate these terms at length, so the full wording lives only here.
 export const CUSTOM_BUILD_TERMS =
-  `This is a custom build: one fixed price, quoted before work starts, from ${fmtUsd(CUSTOM_BUILD_FROM_USD)}. ` +
+  // No price figure here (Max, 2026-12-07: no pricing in the free audit or its proposal).
+  'This is a custom build: one fixed price, agreed on a 30-minute call with your numbers before work starts. ' +
   'Half is due to start and half at go-live. Upkeep after launch is quoted with the build, so the ' +
   'monthly cost is in writing before you say yes. Never billed hour by hour.';
 
@@ -96,7 +98,11 @@ const SETUP_FIGURE_AFTER = /\bset-?up(?:\s+fee)?(?:\s+(?:is|of|at|costs?|runs?))
 const BUILD_FIGURES = [
   /\bfixed[- ]price\b,?(?:\s+(?:of|is|at|around|about|roughly|from|starting at|just))*\s*:?\s*\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k)?/gi,
   /\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k)?\s+fixed[- ]price\b/gi,
+  // Our price in other words: "an investment of $8,000", "priced at $5k", "the build costs $6,000".
+  /\b(?:investment|priced at|price (?:of|is)|(?:build|project|engagement) (?:costs?|price)(?: is| of)?)\b[^.\n$]{0,20}\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k)?/gi,
 ];
+// Payback depends on a price we have not set yet, so our own fields never claim one.
+const PAYBACK = /\bpay(?:s|ing)?[- ]?back\b|\bpays for itself\b/i;
 
 // A $/month or setup figure is checked only when its sentence names our plan.
 // Tool prices ("Zapier $20/month", "$0 setup"), client savings and the
@@ -171,27 +177,29 @@ export function proposalTermsProblems(content: ProposalContent): string[] {
         }
       }
     }
-    // A stated build price may not undercut the floor.
+    // No build price at all: the free audit and its proposal never quote one;
+    // the price is set on a call (Max, 2026-12-07). Was: only prices under the floor.
     for (const re of BUILD_FIGURES) {
       for (const m of text.matchAll(re)) {
         const amount = amountOf(m[1], m[2]);
-        if (amount < CUSTOM_BUILD_FROM_USD) {
-          problems.push(`${field} quotes a ${fmtUsd(amount)} build; custom builds start at ${fmtUsd(CUSTOM_BUILD_FROM_USD)}`);
-        }
+        problems.push(`${field} quotes a ${fmtUsd(amount)} build price; proposals never state one (price is set on a call)`);
       }
+    }
+    if (PAYBACK.test(text)) {
+      problems.push(`${field} claims a payback, which depends on a price set on the call`);
     }
   }
 
-  // Any hourly rate we quote in our own terms must be one we charge. emailBody
-  // is exempt (unchanged from before 2026-11-02): it opens with what we found,
-  // which often cites the client's staff cost. Elsewhere a staff word in the
+  // We quote no hourly rate at all (Max, 2026-12-07: no pricing in the free
+  // audit or its proposal; was: only rates we charge). emailBody is exempt
+  // (unchanged from before 2026-11-02): it opens with what we found, which
+  // often cites the client's staff cost. Elsewhere a staff word in the
   // sentence marks the figure as the client's.
-  const rates = new Set([BUILD_RATE_USD, EXTRA_HOUR_RATE_USD, TRAINING_RATE_USD]);
   for (const [field, text] of ours.filter(([f]) => f !== 'emailBody')) {
     for (const match of text.matchAll(HOURLY_RATE)) {
       const rate = Number(match[1].replace(/,/g, ''));
-      if (!rates.has(rate) && !STAFF.test(sentenceAround(text, match.index ?? 0))) {
-        problems.push(`${field} quotes $${rate}/hr, which is not a current rate`);
+      if (!STAFF.test(sentenceAround(text, match.index ?? 0))) {
+        problems.push(`${field} quotes $${rate}/hr; proposals state no rates (price is set on a call)`);
       }
     }
   }

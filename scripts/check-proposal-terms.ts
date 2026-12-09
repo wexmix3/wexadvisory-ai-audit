@@ -12,7 +12,7 @@ import {
   CUSTOM_BUILD_FROM_USD,
   CUSTOM_BUILD_TERMS,
   TEAM_HANDOFF,
-  TRAINING_RATE_USD,
+  BEFORE_GO_LIVE,
   fixedPriceRange,
   fmtUsd,
   proposalTermsProblems,
@@ -100,11 +100,11 @@ await check('setup fee: at or above the $1,500 floor passes, below it fails', ()
     assert.equal(fails({ engagementScope: line }), false, line);
 });
 
-await check('hourly: $200/hr passes, $150/hr and $175/hr fail', () => {
-  assert.equal(fails({ engagementScope: '- Extra change hours at $200/hr' }), false);
+await check('hourly: any rate we quote fails (no pricing, 2026-12-07); client staff rates pass', () => {
+  assert.equal(fails({ engagementScope: '- Extra change hours at $200/hr' }), true);
   assert.equal(fails({ engagementScope: '- Extra change hours at $150/hr' }), true);
-  assert.equal(fails({ engagementScope: '- Training at $200 per hour' }), false);
-  assert.equal(fails({ engagementScope: '- Extra change hours at $175/hr' }), true);
+  assert.equal(fails({ engagementScope: '- Training at $200 per hour' }), true);
+  assert.equal(fails({ engagementScope: '- Replace the $45/hr coordinator data entry' }), false);
 });
 
 await check('off terms: retainer and hourly / as-needed support fail', () => {
@@ -165,11 +165,16 @@ await check('free trial: offering one fails, tool trials and "no free trial" pas
   assert.equal(fails({ emailBody: 'There is no free trial; the price is fixed before work starts.' }), false);
 });
 
-await check('custom price: below the floor fails, at or above it passes', () => {
+await check('custom price: any build price or payback fails (price is set on a call, Max 2026-12-07); savings pass', () => {
   assert.equal(fails({ emailBody: 'The build is one fixed price of $2,400.' }), true);
   assert.equal(fails({ nextStep: 'A fixed price of about $1,800 covers Phase 1.' }), true);
-  assert.equal(fails({ emailBody: `The build is one fixed price, from ${fmtUsd(CUSTOM_BUILD_FROM_USD)}.` }), false);
-  assert.equal(fails({ emailBody: 'The build is one fixed price of $4,000.' }), false);
+  assert.equal(fails({ emailBody: `The build is one fixed price, from ${fmtUsd(CUSTOM_BUILD_FROM_USD)}.` }), true);
+  assert.equal(fails({ emailBody: 'The build is one fixed price of $4,000.' }), true);
+  assert.equal(fails({ engagementScope: '- An investment of $8,000 for Phase 1' }), true);
+  assert.equal(fails({ emailBody: 'The project costs $6,500 in total.' }), true);
+  assert.equal(fails({ emailBody: 'It pays back in about three months.' }), true);
+  assert.equal(fails({ emailBody: 'The build pays for itself quickly.' }), true);
+  assert.equal(fails({ emailBody: 'The price is set on a 30-minute call with your numbers.' }), false);
   // Savings and tool prices beside "fixed price" are not a build price.
   assert.equal(fails({ emailBody: 'The build is one fixed price and saves you $2,000 in labor.' }), false);
   assert.equal(fails({ emailBody: 'One fixed price covers it, replacing $1,200 of software.' }), false);
@@ -185,17 +190,20 @@ await check('empty ongoingSupportDescription fails', () => {
 });
 
 await check('PDF wording is ASCII only, carries every constant, and passes its own gate', () => {
-  for (const text of [CUSTOM_BUILD_TERMS, TEAM_HANDOFF]) {
+  for (const text of [CUSTOM_BUILD_TERMS, TEAM_HANDOFF, BEFORE_GO_LIVE]) {
     assert.match(text, /^[\x20-\x7E]*$/, 'non-ASCII or control character in PDF wording');
     assert.doesNotMatch(text, / x /, '"x" used as multiply');
   }
-  assert.ok(CUSTOM_BUILD_TERMS.includes(fmtUsd(CUSTOM_BUILD_FROM_USD)), 'CUSTOM_BUILD_TERMS is missing the floor');
+  // Max 2026-12-07: no pricing in the free audit or its proposal.
+  assert.doesNotMatch(CUSTOM_BUILD_TERMS, /\$\s?\d/, 'CUSTOM_BUILD_TERMS states a price');
+  assert.doesNotMatch(BEFORE_GO_LIVE, /\$\s?\d/, 'BEFORE_GO_LIVE states a price');
+  assert.doesNotMatch(TEAM_HANDOFF, /\$\s?\d/, 'TEAM_HANDOFF states a price');
   // Max 11-02: the build rate stays internal; prospects see only the fixed price.
   assert.ok(!CUSTOM_BUILD_TERMS.includes(`${fmtUsd(BUILD_RATE_USD)}/hr`), 'CUSTOM_BUILD_TERMS shows the internal build rate');
   assert.doesNotMatch(CUSTOM_BUILD_TERMS, /trial/i, 'custom builds have no free trial (2026-11-29)');
-  assert.ok(TEAM_HANDOFF.includes(fmtUsd(TRAINING_RATE_USD)), 'TEAM_HANDOFF is missing the training rate');
   // If the model echoes either text verbatim, the gate must not throw.
   assert.deepEqual(proposalTermsProblems(proposal({ emailBody: CUSTOM_BUILD_TERMS, ongoingSupportDescription: TEAM_HANDOFF })), []);
+  assert.deepEqual(proposalTermsProblems(proposal({ emailBody: BEFORE_GO_LIVE })), []);
 });
 
 await check('fixed-price range rounds to $100, follows the build rate and never goes below the floor', () => {

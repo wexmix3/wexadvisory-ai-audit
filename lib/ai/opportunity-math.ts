@@ -487,6 +487,8 @@ export function attachAuditFigures(content: ProposalContent, reportData: AuditRe
     if (sources.every((o) => typeof o.annualSavingsConservative === 'number')) {
       cost.savingsConservative = Math.round(sources.reduce((sum, o) => sum + num(o.annualSavingsConservative), 0));
     }
+    const lost = num(reportData.ownerReported?.moneyLostPerMonth);
+    if (lost > 0) cost.moneyLostAnnual = Math.round(lost * 12);
     content.costOfDoingNothing = cost;
   }
 }
