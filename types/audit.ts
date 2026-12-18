@@ -20,6 +20,10 @@ export interface SnapshotIntake {
   hoursPerWeek?: number;
   /** Dollars a month they say mistakes, missed charges or late payments in that work cost. Optional; only 0 < x <= 10,000,000 is kept. Added 2026-12-07 (x-bookmarks B-324). */
   moneyLostPerMonth?: number;
+  /** True only if they ticked "Also send me the Hours Back newsletter" (unticked by default). Added 2026-12-18. */
+  newsletterOptIn?: boolean;
+  /** What happened when we asked wexadvisory.com to send the confirm email. Set only when newsletterOptIn. */
+  newsletterSignup?: { status: 'sent' | 'failed'; at: string; error?: string };
 }
 
 export interface BusinessClassification {

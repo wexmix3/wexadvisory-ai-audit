@@ -60,6 +60,9 @@ export default function AuditPage() {
     contactEmail: '',
   }));
 
+  // Hours Back opt-in. Starts unticked and is never pre-ticked from the URL.
+  const [newsletterOptIn, setNewsletterOptIn] = useState(false);
+
   function update(key: string, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
   }
@@ -97,7 +100,7 @@ export default function AuditPage() {
       const res = await fetch('/api/audit/snapshot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, utmSource: tracking.utmSource, prospectId: tracking.prospectId }),
+        body: JSON.stringify({ ...form, utmSource: tracking.utmSource, prospectId: tracking.prospectId, newsletterOptIn }),
       });
       const data = await res.json();
       if (!res.ok) throw Object.assign(new Error(data.error || 'Failed to start audit'), { field: data.field });
@@ -293,6 +296,21 @@ export default function AuditPage() {
                     />
                   </div>
                 </div>
+
+                {/* Unticked by default, always. Ticking only triggers a confirm email; nobody joins without clicking it. */}
+                <label htmlFor="newsletterOptIn" className="flex items-start gap-3 cursor-pointer select-none">
+                  <input
+                    id="newsletterOptIn"
+                    type="checkbox"
+                    checked={newsletterOptIn}
+                    onChange={(e) => setNewsletterOptIn(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 accent-[#C8A84B] cursor-pointer"
+                  />
+                  <span className="text-slate-300 text-sm">
+                    Also send me the Hours Back newsletter
+                    <span className="block text-slate-500 text-xs mt-0.5">Weekly AI tips for small business owners. You&apos;ll get a confirm email first. Unsubscribe in one click.</span>
+                  </span>
+                </label>
               </div>
 
               {error && <p className="text-red-400 text-sm mt-3">{error}</p>}
@@ -314,7 +332,9 @@ export default function AuditPage() {
               </div>
 
               <p className="text-slate-500 text-xs text-center mt-3">
-                Your email is only used to send your report. No spam.
+                {newsletterOptIn
+                  ? 'Your email is used to send your report and, once you confirm, Hours Back. No spam.'
+                  : 'Your email is only used to send your report. No spam.'}
               </p>
             </div>
           )}

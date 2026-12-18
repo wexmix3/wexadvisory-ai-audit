@@ -3,6 +3,7 @@ import { getSupabase } from '@/lib/supabase';
 import type { SnapshotIntake } from '@/types/audit';
 import { checkIntakeShape } from '@/lib/intake/shape';
 import { checkIntakeDns } from '@/lib/intake/dns-check';
+import { firstNameOf, isOptedIn, requestNewsletterSignup } from '@/lib/newsletter/subscribe';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
@@ -41,6 +42,7 @@ export async function POST(req: NextRequest) {
       contactEmail: (body.contactEmail || '').trim().toLowerCase(),
       utmSource: (body.utmSource || '').trim(),
       prospectId: (body.prospectId || '').trim(),
+      newsletterOptIn: isOptedIn(body.newsletterOptIn),
     };
 
     if (!intake.companyUrl || !intake.contactEmail) {
@@ -108,6 +110,21 @@ export async function POST(req: NextRequest) {
         .update({ status: 'failed', error_message: 'Failed to start audit pipeline' })
         .eq('id', auditId);
       return NextResponse.json({ error: 'Failed to start audit pipeline' }, { status: 500 });
+    }
+
+    // Hours Back opt-in: only when the box was ticked, and only after the junk
+    // guard passed and the audit started. A failure never fails the audit: it
+    // is logged as an error and stored on the row so it can be found and fixed.
+    if (intake.newsletterOptIn) {
+      const signup = await requestNewsletterSignup(intake.contactEmail, firstNameOf(intake.contactName));
+      if (signup.status === 'failed') {
+        console.error(`[snapshot] Hours Back opt-in FAILED for audit ${auditId}: ${signup.error}`);
+      }
+      const { error: saveErr } = await db
+        .from('audits')
+        .update({ intake_data: { ...intake, newsletterSignup: signup } })
+        .eq('id', auditId);
+      if (saveErr) console.error(`[snapshot] could not record opt-in result for audit ${auditId}:`, saveErr);
     }
 
     return NextResponse.json({ auditId });
